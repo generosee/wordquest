@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WordQuest – ESL Vocabulary Game</title>
+<style>
+:root{--bg:#f4f1ea;--card:#fff;--ink:#1f2a37;--muted:#6b7280;--accent:#2f6fde;--accent2:#f59e0b;--good:#16a34a;--bad:#dc2626;--line:#e5e1d8;--radius:14px}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:var(--ink);color:#fff;padding:14px 20px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+header h1{margin:0;font-size:1.4rem}
+header h1 span{color:var(--accent2)}
+.deck-pick{display:flex;gap:8px;align-items:center}
+select,input,textarea,button{font:inherit}
+select,input[type=text],textarea{padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+nav{display:flex;gap:6px;padding:12px 20px;flex-wrap:wrap;background:#fff;border-bottom:1px solid var(--line)}
+nav button{border:none;background:transparent;padding:10px 16px;border-radius:999px;cursor:pointer;font-weight:600;color:var(--muted)}
+nav button.active{background:var(--accent);color:#fff}
+main{max-width:860px;margin:24px auto;padding:0 16px}
+.panel{display:none}
+.panel.active{display:block}
+.btn{border:none;border-radius:10px;padding:10px 16px;cursor:pointer;font-weight:600;background:var(--accent);color:#fff}
+.btn.secondary{background:#e8eefc;color:var(--accent)}
+.btn.good{background:var(--good)}
+.btn.warn{background:var(--accent2);color:#1f2a37}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:center;margin:14px 0}
+.stats{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-bottom:10px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 14px;text-align:center;min-width:90px}
+.stat b{display:block;font-size:1.3rem}
+.stat small{color:var(--muted)}
+.scene{perspective:1000px;width:100%;max-width:520px;height:300px;margin:0 auto;cursor:pointer}
+.card{position:relative;width:100%;height:100%;transition:transform .5s;transform-style:preserve-3d}
+.card.flipped{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:var(--radius);background:var(--card);box-shadow:0 6px 20px rgba(0,0,0,.08);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center}
+.face.back{transform:rotateY(180deg);background:#fffaf0}
+.emoji{font-size:3.2rem}
+.word{font-size:2.2rem;font-weight:700;margin:8px 0}
+.def{font-size:1.25rem}
+.ex{color:var(--muted);font-style:italic;margin-top:12px}
+.hint{color:var(--muted);font-size:.9rem}
+.badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:.8rem;font-weight:600;background:#dcfce7;color:var(--good);margin-top:8px}
+.progress{height:10px;background:#e5e1d8;border-radius:999px;overflow:hidden;max-width:520px;margin:8px auto}
+.progress div{height:100%;background:var(--good);width:0;transition:width .3s}
+.qbox{background:#fff;border-radius:var(--radius);padding:24px;box-shadow:0 6px 20px rgba(0,0,0,.06)}
+.prompt{font-size:1.5rem;font-weight:700;text-align:center;margin:10px 0 18px}
+.options{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.opt{padding:14px;border:2px solid var(--line);background:#fff;border-radius:12px;cursor:pointer;text-align:left;font-size:1rem;color:var(--ink)}
+.opt:hover:not(:disabled){border-color:var(--accent)}
+.opt.correct{border-color:var(--good);background:#dcfce7}
+.opt.wrong{border-color:var(--bad);background:#fee2e2}
+.feedback{text-align:center;margin-top:14px;min-height:48px}
+.timerbar{height:6px;background:#e5e1d8;border-radius:999px;overflow:hidden;margin-bottom:12px}
+.timerbar div{height:100%;background:var(--accent2);width:100%}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.tile{min-height:90px;border:2px solid var(--line);border-radius:12px;background:#fff;cursor:pointer;padding:10px;font-size:.95rem;display:flex;align-items:center;justify-content:center;text-align:center;transition:transform .15s;color:var(--ink)}
+.tile.word{font-weight:700;font-size:1.1rem;background:#eef4ff}
+.tile.selected{border-color:var(--accent);transform:scale(1.04)}
+.tile.matched{border-color:var(--good);background:#dcfce7;opacity:.55;cursor:default}
+.tile.shake{animation:shake .35s;border-color:var(--bad)}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.box{background:#fff;border-radius:var(--radius);padding:18px;box-shadow:0 6px 20px rgba(0,0,0,.05)}
+textarea{width:100%;min-height:200px}
+.msg{margin-top:8px;font-size:.9rem}
+.msg.err{color:var(--bad)}.msg.ok{color:var(--good)}
+ul.decklist{list-style:none;padding:0}
+ul.decklist li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.result{text-align:center}
+.result h2{font-size:2rem;margin:6px 0}
+.missed{text-align:left;max-width:520px;margin:10px auto}
+.burst{position:fixed;font-size:2rem;pointer-events:none;animation:fly 1.2s ease-out forwards;z-index:10}
+@keyframes fly{to{transform:translateY(-220px) rotate(360deg);opacity:0}}
+footer{text-align:center;color:var(--muted);font-size:.85rem;padding:24px}
+@media(max-width:640px){.options,.two{grid-template-columns:1fr}.grid{grid-template-columns:repeat(3,1fr)}.word{font-size:1.7rem}}
+</style>
+</head>
+<body>
+<header>
+  <h1>📚 Word<span>Quest</span></h1>
+  <div class="deck-pick"><label for="deckSelect">Word set:</label><select id="deckSelect"></select></div>
+</header>
+<nav>
+  <button data-tab="flash" class="active">🃏 Flashcards</button>
+  <button data-tab="quiz">❓ Quiz</button>
+  <button data-tab="match">🧩 Match</button>
+  <button data-tab="mywords">✏️ My Words</button>
+</nav>
+<main>
+  <!-- FLASHCARDS -->
+  <section id="flash" class="panel active">
+    <div class="progress"><div id="flashProg"></div></div>
+    <p class="hint" style="text-align:center" id="flashInfo"></p>
+    <div class="scene" id="scene"><div class="card" id="card">
+      <div class="face front"><div class="emoji" id="fEmoji"></div><div class="word" id="fWord"></div><div class="hint">Click the card (or press Space) to flip</div><div id="fKnown"></div></div>
+      <div class="face back"><div class="def" id="bDef"></div><div class="ex" id="bEx"></div></div>
+    </div></div>
+    <div class="row">
+      <button class="btn secondary" id="prevBtn">◀ Prev</button>
+      <button class="btn secondary" id="speakBtn">🔊 Listen</button>
+      <button class="btn secondary" id="shuffleBtn">🔀 Shuffle</button>
+      <button class="btn secondary" id="nextBtn">Next ▶</button>
+    </div>
+    <div class="row">
+      <button class="btn good" id="knowBtn">✓ I know it</button>
+      <button class="btn warn" id="learnBtn">↺ Still learning</button>
+      <label><input type="checkbox" id="onlyLearning"> Only show words I'm still learning</label>
+    </div>
+  </section>
+
+  <!-- QUIZ -->
+  <section id="quiz" class="panel">
+    <div id="quizStart" class="qbox result">
+      <h2>❓ Quiz time</h2>
+      <p>Answer up to 10 questions. Fast answers earn time bonus points, and 3 correct in a row starts a streak bonus!</p>
+      <div class="row">
+        <label>Question type:
+          <select id="quizDir"><option value="w2d">Word → Meaning</option><option value="d2w">Meaning → Word</option><option value="mix">Mixed</option></select>
+        </label>
+        <label><input type="checkbox" id="quizTimer" checked> 15-second timer</label>
+      </div>
+      <p class="hint" id="quizBest"></p>
+      <button class="btn" id="startQuiz">Start quiz</button>
+    </div>
+    <div id="quizPlay" class="qbox" style="display:none">
+      <div class="stats">
+        <div class="stat"><b id="qNum">1/10</b><small>Question</small></div>
+        <div class="stat"><b id="qScore">0</b><small>Points</small></div>
+        <div class="stat"><b id="qStreak">0🔥</b><small>Streak</small></div>
+      </div>
+      <div class="timerbar"><div id="timerFill"></div></div>
+      <div class="prompt" id="qPrompt"></div>
+      <div class="options" id="qOptions"></div>
+      <div class="feedback" id="qFeedback"></div>
+      <div class="row"><button class="btn" id="nextQ" style="display:none">Next question ▶</button></div>
+      <p class="hint" style="text-align:center">Tip: press 1–4 to answer, Enter for the next question.</p>
+    </div>
+    <div id="quizEnd" class="qbox result" style="display:none"></div>
+  </section>
+
+  <!-- MATCH -->
+  <section id="match" class="panel">
+    <div class="stats">
+      <div class="stat"><b id="mTime">0s</b><small>Time</small></div>
+      <div class="stat"><b id="mMoves">0</b><small>Moves</small></div>
+      <div class="stat"><b id="mPairs">0/6</b><small>Pairs</small></div>
+      <div class="stat"><b id="mBest">–</b><small>Best time</small></div>
+    </div>
+    <p class="hint" style="text-align:center">Click a word, then click its meaning. Match all the pairs as fast as you can!</p>
+    <div class="grid" id="mGrid"></div>
+    <p class="feedback" id="mMsg"></p>
+    <div class="row"><button class="btn" id="newMatch">🔄 New round</button></div>
+  </section>
+
+  <!-- MY WORDS -->
+  <section id="mywords" class="panel">
+    <div class="two">
+      <div class="box">
+        <h3>Create your own word set</h3>
+        <label>Set name<br><input type="text" id="cName" placeholder="e.g. Unit 5 – Weather" style="width:100%"></label>
+        <p class="hint">One word per line: <b>word - meaning - example sentence</b> (the example is optional). Add at least 4 words.</p>
+        <textarea id="cWords" placeholder="umbrella - a thing you hold over your head in the rain - Don't forget your umbrella today.&#10;forecast - a report about the weather to come - The forecast says it will be sunny."></textarea>
+        <div class="row" style="justify-content:flex-start"><button class="btn" id="saveDeck">💾 Save word set</button></div>
+        <div class="msg" id="cMsg"></div>
+      </div>
+      <div class="box">
+        <h3>My word sets</h3>
+        <ul class="decklist" id="deckList"></ul>
+        <h3>My progress</h3>
+        <div id="progressList"></div>
+        <button class="btn secondary" id="resetProgress">Reset all progress</button>
+      </div>
+    </div>
+  </section>
+</main>
+<footer>WordQuest · an ESL vocabulary game made with Vibe Coding</footer>
+
+<script>
+/* ---------- Built-in word sets ---------- */
+const BUILTIN = [
+ {id:'food',name:'🍜 Food & Cooking',words:[
+  {w:'recipe',d:'instructions for making a dish',ex:'My grandmother wrote down her recipe for dumplings.',e:'📖'},
+  {w:'ingredient',d:'one of the foods used to make a dish',ex:'Rice is the main ingredient in sushi.',e:'🥕'},
+  {w:'spicy',d:'having a hot, strong taste',ex:'This curry is too spicy for me!',e:'🌶️'},
+  {w:'boil',d:'to cook something in very hot water',ex:'Boil the noodles for five minutes.',e:'♨️'},
+  {w:'flavor',d:'the taste of a food',ex:'Which ice cream flavor do you like best?',e:'😋'},
+  {w:'dessert',d:'sweet food eaten after a meal',ex:'We had mango cake for dessert.',e:'🍰'},
+  {w:'chop',d:'to cut into small pieces',ex:'Chop the onions before you fry them.',e:'🔪'},
+  {w:'delicious',d:'tasting very good',ex:'The beef noodle soup was delicious.',e:'🤤'},
+  {w:'menu',d:'a list of the food you can order',ex:'Can I see the menu, please?',e:'📋'},
+  {w:'leftovers',d:'food that was not eaten and is saved for later',ex:'I took the leftovers home for lunch.',e:'🥡'}]},
+ {id:'travel',name:'✈️ Travel',words:[
+  {w:'passport',d:'an official document you need to travel to another country',ex:'Please show your passport at the airport.',e:'🛂'},
+  {w:'luggage',d:'the bags you take on a trip',ex:'My luggage was too heavy.',e:'🧳'},
+  {w:'souvenir',d:'something you buy to remember a place',ex:'I bought a key chain as a souvenir.',e:'🎁'},
+  {w:'itinerary',d:'a plan of where you will go on a trip',ex:'Our itinerary includes three cities.',e:'🗺️'},
+  {w:'departure',d:'the act of leaving, especially on a trip',ex:'Our departure time is 8 a.m.',e:'🛫'},
+  {w:'destination',d:'the place you are traveling to',ex:'Tokyo is a popular destination.',e:'📍'},
+  {w:'currency',d:'the money used in a country',ex:'The currency in Japan is the yen.',e:'💱'},
+  {w:'landmark',d:'a famous building or place that is easy to recognize',ex:'Taipei 101 is a famous landmark.',e:'🗼'},
+  {w:'reservation',d:'an arrangement to keep a room or table for you',ex:'I made a reservation at the hotel.',e:'🏨'},
+  {w:'abroad',d:'in or to another country',ex:'She wants to study abroad next year.',e:'🌏'}]},
+ {id:'feel',name:'😊 Feelings',words:[
+  {w:'anxious',d:'worried and nervous',ex:'I feel anxious before exams.',e:'😟'},
+  {w:'grateful',d:'thankful for something',ex:"I'm grateful for your help.",e:'🙏'},
+  {w:'frustrated',d:'upset because you cannot do something',ex:'He was frustrated with the hard puzzle.',e:'😤'},
+  {w:'relieved',d:'happy because a worry is gone',ex:'I was relieved when I found my phone.',e:'😌'},
+  {w:'curious',d:'wanting to know or learn something',ex:'Cats are very curious animals.',e:'🧐'},
+  {w:'embarrassed',d:'feeling shy or silly in front of others',ex:'I was embarrassed when I fell down.',e:'😳'},
+  {w:'confident',d:'sure about yourself and your abilities',ex:'She feels confident about her speech.',e:'😎'},
+  {w:'disappointed',d:'sad because something was not as good as you hoped',ex:'We were disappointed when the trip was canceled.',e:'😞'},
+  {w:'thrilled',d:'very excited and happy',ex:'He was thrilled to win the game.',e:'🤩'},
+  {w:'lonely',d:'sad because you are alone',ex:'She felt lonely in the new city.',e:'😔'}]}
+];
+
+/* ---------- Helpers & saved data ---------- */
+const store={
+  get(k,f){try{const v=localStorage.getItem(k);return v?JSON.parse(v):f}catch(e){return f}},
+  set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+};
+let customDecks=store.get('wq_custom',[]);
+let known=store.get('wq_known',{});   // deckId -> [words marked "I know it"]
+let best=store.get('wq_best',{});     // deckId -> {quiz: points, match: seconds}
+let deckId=store.get('wq_deck','food');
+const allDecks=()=>BUILTIN.concat(customDecks);
+const deck=()=>allDecks().find(d=>d.id===deckId)||BUILTIN[0];
+const $=id=>document.getElementById(id);
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const knownSet=()=>new Set(known[deckId]||[]);
+function saveKnown(s){known[deckId]=[...s];store.set('wq_known',known)}
+
+function speak(t){
+  if(!('speechSynthesis' in window))return;
+  const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=.9;
+  speechSynthesis.cancel();speechSynthesis.speak(u);
+}
+function burst(el,n){
+  n=n||6;
+  const r=el?el.getBoundingClientRect():{left:innerWidth/2,top:innerHeight/2,width:0,height:0};
+  const spread=el?120:innerWidth*.6;
+  for(let i=0;i<n;i++){
+    const s=document.createElement('span');s.className='burst';
+    s.textContent=['⭐','🎉','✨','💫'][i%4];
+    s.style.left=(r.left+r.width/2+(Math.random()*spread-spread/2))+'px';
+    s.style.top=(r.top+r.height/2)+'px';
+    document.body.appendChild(s);setTimeout(()=>s.remove(),1200);
+  }
+}
+function celebrate(){for(let i=0;i<5;i++)setTimeout(()=>burst(null,8),i*200)}
+
+/* ---------- Word set picker & tabs ---------- */
+function renderDeckSelect(){
+  const s=$('deckSelect');s.innerHTML='';
+  if(!allDecks().some(d=>d.id===deckId))deckId='food';
+  allDecks().forEach(d=>{const o=document.createElement('option');o.value=d.id;o.textContent=d.name+' ('+d.words.length+')';s.appendChild(o)});
+  s.value=deckId;
+}
+$('deckSelect').onchange=e=>{deckId=e.target.value;store.set('wq_deck',deckId);onDeckChange()};
+function onDeckChange(){initFlash();resetQuiz();newMatch();renderMyWords()}
+const activeTab=()=>document.querySelector('nav button.active').dataset.tab;
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x===b));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id===b.dataset.tab));
+});
+
+/* ---------- Flashcards ---------- */
+let fOrder=[],fIdx=0;
+function initFlash(){
+  const ks=knownSet();let words=deck().words;
+  if($('onlyLearning').checked)words=words.filter(x=>!ks.has(x.w));
+  fOrder=words.slice();fIdx=0;showCard();
+}
+function showCard(){
+  const card=$('card');
+  if(card.classList.contains('flipped')){card.classList.remove('flipped');setTimeout(fillCard,250)}
+  else fillCard();
+}
+function fillCard(){
+  const ks=knownSet(),all=deck().words,total=all.length;
+  const kc=all.filter(x=>ks.has(x.w)).length;
+  $('flashProg').style.width=(total?kc/total*100:0)+'%';
+  if(!fOrder.length){
+    $('fEmoji').textContent='🎉';$('fWord').textContent='All learned!';$('fKnown').innerHTML='';
+    $('bDef').textContent='You marked every word as known. Untick the filter to review them all.';$('bEx').textContent='';
+    $('flashInfo').textContent=kc+' of '+total+' words known';return;
+  }
+  const x=fOrder[fIdx];
+  $('fEmoji').textContent=x.e||'📝';$('fWord').textContent=x.w;
+  $('bDef').textContent=x.d;$('bEx').textContent=x.ex?'“'+x.ex+'”':'';
+  $('fKnown').innerHTML=ks.has(x.w)?'<span class="badge">✓ Known</span>':'';
+  $('flashInfo').textContent='Card '+(fIdx+1)+' of '+fOrder.length+' · '+kc+' of '+total+' words known';
+}
+function mark(isKnown){
+  const x=fOrder[fIdx];if(!x)return;
+  const s=knownSet();isKnown?s.add(x.w):s.delete(x.w);saveKnown(s);
+  if($('onlyLearning').checked&&isKnown){fOrder.splice(fIdx,1);if(fIdx>=fOrder.length)fIdx=0}
+  else fIdx=(fIdx+1)%fOrder.length;
+  showCard();renderProgress();
+}
+$('scene').onclick=()=>$('card').classList.toggle('flipped');
+$('nextBtn').onclick=()=>{if(fOrder.length){fIdx=(fIdx+1)%fOrder.length;showCard()}};
+$('prevBtn').onclick=()=>{if(fOrder.length){fIdx=(fIdx-1+fOrder.length)%fOrder.length;showCard()}};
+$('shuffleBtn').onclick=()=>{fOrder=shuffle(fOrder);fIdx=0;showCard()};
+$('speakBtn').onclick=()=>{const x=fOrder[fIdx];if(x)speak(x.w+'. '+(x.ex||''))};
+$('knowBtn').onclick=()=>mark(true);
+$('learnBtn').onclick=()=>mark(false);
+$('onlyLearning').onchange=initFlash;
+
+/* ---------- Quiz ---------- */
+const QTIME=15;
+let Q={qs:[],i:0,score:0,streak:0,bestStreak:0,missed:[],answered:false,timer:null,left:0};
+function stopTimer(){clearInterval(Q.timer);Q.timer=null}
+function resetQuiz(){
+  stopTimer();
+  $('quizStart').style.display='';$('quizPlay').style.display='none';$('quizEnd').style.display='none';
+  const enough=deck().words.length>=4,b=(best[deckId]||{}).quiz;
+  $('startQuiz').disabled=!enough;
+  $('quizBest').textContent=!enough?'This word set needs at least 4 words for the quiz.':
+    (b!=null?'Your best score for this set: '+b+' points':'No best score yet for this set.');
+}
+function startQuiz(){
+  const words=deck().words,dir=$('quizDir').value;
+  Q.qs=shuffle(words).slice(0,Math.min(10,words.length)).map(ans=>({
+    ans,dir:dir==='mix'?(Math.random()<.5?'w2d':'d2w'):dir,
+    opts:shuffle([ans].concat(shuffle(words.filter(x=>x!==ans)).slice(0,3)))
+  }));
+  Object.assign(Q,{i:0,score:0,streak:0,bestStreak:0,missed:[]});
+  $('quizStart').style.display='none';$('quizEnd').style.display='none';$('quizPlay').style.display='';
+  showQ();
+}
+function showQ(){
+  const q=Q.qs[Q.i];Q.answered=false;
+  $('qNum').textContent=(Q.i+1)+'/'+Q.qs.length;$('qScore').textContent=Q.score;$('qStreak').textContent=Q.streak+'🔥';
+  $('qPrompt').textContent=q.dir==='w2d'?'What does “'+q.ans.w+'” mean?':'Which word means “'+q.ans.d+'”?';
+  const box=$('qOptions');box.innerHTML='';
+  q.opts.forEach((o,k)=>{
+    const b=document.createElement('button');b.className='opt';
+    b.textContent=(k+1)+'. '+(q.dir==='w2d'?o.d:o.w);
+    b.onclick=()=>answer(o,b);box.appendChild(b);
+  });
+  $('qFeedback').innerHTML='';$('nextQ').style.display='none';
+  startTimer();
+}
+function startTimer(){
+  stopTimer();const fill=$('timerFill');
+  if(!$('quizTimer').checked){fill.parentElement.style.visibility='hidden';Q.left=0;return}
+  fill.parentElement.style.visibility='';Q.left=QTIME;fill.style.width='100%';
+  const t0=Date.now();
+  Q.timer=setInterval(()=>{
+    Q.left=Math.max(0,QTIME-(Date.now()-t0)/1000);
+    fill.style.width=(Q.left/QTIME*100)+'%';
+    if(Q.left<=0){stopTimer();answer(null,null)}
+  },100);
+}
+function feedback(msg,q){
+  $('qFeedback').innerHTML='<b>'+esc(msg)+'</b>'+(q.ans.ex?'<div class="ex">'+esc(q.ans.w)+': “'+esc(q.ans.ex)+'”</div>':'');
+}
+function answer(o,btn){
+  if(Q.answered)return;Q.answered=true;stopTimer();
+  const q=Q.qs[Q.i];
+  [...$('qOptions').children].forEach((b,k)=>{b.disabled=true;if(q.opts[k]===q.ans)b.classList.add('correct')});
+  if(o===q.ans){
+    Q.streak++;Q.bestStreak=Math.max(Q.bestStreak,Q.streak);
+    const streakBonus=Q.streak>=3?5:0,timeBonus=$('quizTimer').checked?Math.ceil(Q.left/3):0;
+    const pts=10+streakBonus+timeBonus;Q.score+=pts;
+    feedback('✅ Correct! +'+pts+' points'+(streakBonus?' (streak bonus!)':''),q);burst(btn);
+  }else{
+    Q.streak=0;if(btn)btn.classList.add('wrong');Q.missed.push(q.ans);
+    feedback((btn?'❌ Not quite.':"⏰ Time's up!")+' The answer is “'+(q.dir==='w2d'?q.ans.d:q.ans.w)+'”.',q);
+  }
+  $('qScore').textContent=Q.score;$('qStreak').textContent=Q.streak+'🔥';
+  $('nextQ').style.display='';$('nextQ').textContent=Q.i===Q.qs.length-1?'See results 🏁':'Next question ▶';
+}
+$('nextQ').onclick=()=>{Q.i++;Q.i<Q.qs.length?showQ():endQuiz()};
+$('startQuiz').onclick=startQuiz;
+function endQuiz(){
+  $('quizPlay').style.display='none';
+  const n=Q.qs.length,correct=n-Q.missed.length,pct=Math.round(correct/n*100);
+  const b=best[deckId]||{},isBest=b.quiz==null||Q.score>b.quiz;
+  if(isBest){b.quiz=Q.score;best[deckId]=b;store.set('wq_best',best)}
+  const stars=pct===100?'🌟🌟🌟':pct>=70?'🌟🌟':pct>=40?'🌟':'💪';
+  let h='<div class="emoji">'+stars+'</div><h2>'+Q.score+' points</h2><p>'+correct+' of '+n+' correct ('+pct+'%) · Best streak: '+Q.bestStreak+'🔥</p>'+(isBest?'<p class="badge">🏆 New best score!</p>':'');
+  if(Q.missed.length)h+='<div class="missed"><h3>Words to review</h3><ul>'+Q.missed.map(x=>'<li><b>'+esc(x.w)+'</b> – '+esc(x.d)+'</li>').join('')+'</ul></div>';
+  h+='<div class="row"><button class="btn" id="againBtn">Play again</button>'+(Q.missed.length?'<button class="btn warn" id="studyMissed">Practice these in Flashcards</button>':'')+'</div>';
+  $('quizEnd').innerHTML=h;$('quizEnd').style.display='';
+  $('againBtn').onclick=resetQuiz;
+  if($('studyMissed'))$('studyMissed').onclick=()=>{
+    const s=knownSet();Q.missed.forEach(x=>s.delete(x.w));saveKnown(s);
+    $('onlyLearning').checked=true;initFlash();renderProgress();
+    document.querySelector('nav button[data-tab=flash]').click();
+  };
+  renderProgress();
+  if(pct===100)celebrate();
+}
+
+/* ---------- Match game ---------- */
+let M={};
+function newMatch(){
+  clearInterval(M.timer);
+  const words=shuffle(deck().words).slice(0,6);
+  M={sel:null,moves:0,pairs:0,total:words.length,t0:0,timer:null,done:false,lock:false};
+  const tiles=shuffle(words.flatMap((x,i)=>[{k:i,type:'word',text:x.w},{k:i,type:'def',text:x.d}]));
+  const g=$('mGrid');g.innerHTML='';
+  tiles.forEach(t=>{
+    const b=document.createElement('button');b.className='tile'+(t.type==='word'?' word':'');
+    b.textContent=t.text;b.dataset.k=t.k;b.dataset.type=t.type;b.onclick=()=>pick(b);g.appendChild(b);
+  });
+  const bt=(best[deckId]||{}).match;
+  $('mBest').textContent=bt!=null?bt+'s':'–';$('mTime').textContent='0s';$('mMsg').textContent='';
+  updMatch();
+}
+function updMatch(){$('mMoves').textContent=M.moves;$('mPairs').textContent=M.pairs+'/'+M.total}
+function pick(b){
+  if(M.lock||M.done||b.classList.contains('matched'))return;
+  if(!M.timer){M.t0=Date.now();M.timer=setInterval(()=>$('mTime').textContent=Math.floor((Date.now()-M.t0)/1000)+'s',250)}
+  if(!M.sel){M.sel=b;b.classList.add('selected');return}
+  if(M.sel===b){b.classList.remove('selected');M.sel=null;return}
+  if(M.sel.dataset.type===b.dataset.type){M.sel.classList.remove('selected');M.sel=b;b.classList.add('selected');return}
+  M.moves++;const a=M.sel;M.sel=null;a.classList.remove('selected');
+  if(a.dataset.k===b.dataset.k){
+    a.classList.add('matched');b.classList.add('matched');M.pairs++;burst(b,4);
+    if(M.pairs===M.total)finishMatch();
+  }else{
+    M.lock=true;a.classList.add('shake');b.classList.add('shake');
+    setTimeout(()=>{a.classList.remove('shake');b.classList.remove('shake');M.lock=false},400);
+  }
+  updMatch();
+}
+function finishMatch(){
+  clearInterval(M.timer);M.done=true;
+  const sec=Math.max(1,Math.round((Date.now()-M.t0)/1000));$('mTime').textContent=sec+'s';
+  const b=best[deckId]||{};let msg='🎉 All matched in '+sec+' seconds with '+M.moves+' moves!';
+  if(b.match==null||sec<b.match){b.match=sec;best[deckId]=b;store.set('wq_best',best);$('mBest').textContent=sec+'s';msg+=' 🏆 New best time!'}
+  $('mMsg').textContent=msg;celebrate();renderProgress();
+}
+$('newMatch').onclick=newMatch;
+
+/* ---------- My Words ---------- */
+function showMsg(t,err){const m=$('cMsg');m.textContent=t;m.className='msg '+(err?'err':'ok')}
+function parseWords(text){
+  const out=[],errs=[];
+  text.split('\n').forEach((line,i)=>{
+    line=line.trim();if(!line)return;
+    const p=line.split(/\s+[-–]\s+|\t/);
+    if(p.length<2||!p[0].trim()||!p[1].trim()){errs.push('Line '+(i+1)+': please use "word - meaning"');return}
+    out.push({w:p[0].trim(),d:p[1].trim(),ex:p.slice(2).join(' - ').trim(),e:'📝'});
+  });
+  return{out,errs};
+}
+$('saveDeck').onclick=()=>{
+  const name=$('cName').value.trim(),{out,errs}=parseWords($('cWords').value);
+  if(!name)return showMsg('Please give your word set a name.',true);
+  if(errs.length)return showMsg(errs.slice(0,3).join(' · '),true);
+  const uniq=[...new Map(out.map(x=>[x.w.toLowerCase(),x])).values()];
+  if(uniq.length<4)return showMsg('Please add at least 4 different words.',true);
+  const id='c'+Date.now();
+  customDecks.push({id,name:'⭐ '+name,words:uniq});store.set('wq_custom',customDecks);
+  deckId=id;store.set('wq_deck',id);renderDeckSelect();onDeckChange();
+  $('cName').value='';$('cWords').value='';
+  showMsg('Saved "'+name+'" with '+uniq.length+' words! It is now selected – try Flashcards, Quiz or Match.',false);
+};
+function renderMyWords(){
+  const ul=$('deckList');ul.innerHTML='';
+  if(!customDecks.length)ul.innerHTML='<li class="hint">No custom word sets yet.</li>';
+  customDecks.forEach(d=>{
+    const li=document.createElement('li');
+    li.innerHTML='<span>'+esc(d.name)+' <small class="hint">('+d.words.length+' words)</small></span>';
+    const del=document.createElement('button');del.className='btn secondary';del.textContent='🗑 Delete';
+    del.onclick=()=>{
+      if(!del.dataset.armed){del.dataset.armed=1;del.textContent='Click again to delete';return}
+      customDecks=customDecks.filter(x=>x.id!==d.id);store.set('wq_custom',customDecks);
+      delete known[d.id];delete best[d.id];store.set('wq_known',known);store.set('wq_best',best);
+      if(deckId===d.id){deckId='food';store.set('wq_deck',deckId)}
+      renderDeckSelect();onDeckChange();
+    };
+    li.appendChild(del);ul.appendChild(li);
+  });
+  renderProgress();
+}
+function renderProgress(){
+  $('progressList').innerHTML=allDecks().map(d=>{
+    const k=(known[d.id]||[]).filter(w=>d.words.some(x=>x.w===w)).length,b=best[d.id]||{};
+    return '<div style="margin:10px 0"><b>'+esc(d.name)+'</b><div class="progress" style="margin:4px 0"><div style="width:'+(k/d.words.length*100)+'%"></div></div>'+
+      '<small class="hint">'+k+'/'+d.words.length+' known · Best quiz: '+(b.quiz!=null?b.quiz:'–')+' · Best match: '+(b.match!=null?b.match+'s':'–')+'</small></div>';
+  }).join('');
+}
+$('resetProgress').onclick=function(){
+  if(!this.dataset.armed){this.dataset.armed=1;this.textContent='Click again to reset';return}
+  delete this.dataset.armed;this.textContent='Reset all progress';
+  known={};best={};store.set('wq_known',known);store.set('wq_best',best);onDeckChange();
+};
+
+/* ---------- Keyboard shortcuts ---------- */
+document.addEventListener('keydown',e=>{
+  if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+  const tab=activeTab();
+  if(tab==='flash'){
+    if(e.code==='Space'){e.preventDefault();$('card').classList.toggle('flipped')}
+    else if(e.key==='ArrowRight')$('nextBtn').click();
+    else if(e.key==='ArrowLeft')$('prevBtn').click();
+  }else if(tab==='quiz'&&$('quizPlay').style.display!=='none'){
+    if(/^[1-4]$/.test(e.key)&&!Q.answered){const b=$('qOptions').children[+e.key-1];if(b)b.click()}
+    else if(e.key==='Enter'&&Q.answered){e.preventDefault();$('nextQ').click()}
+  }
+});
+
+/* ---------- Start ---------- */
+renderDeckSelect();onDeckChange();
+</script>
+</body>
+</html>
